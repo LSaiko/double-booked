@@ -1,6 +1,8 @@
 # double-booked
 
 [![Tests](https://github.com/LSaiko/double-booked/actions/workflows/tests.yml/badge.svg)](https://github.com/LSaiko/double-booked/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/github/license/LSaiko/double-booked)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 
 Hybrid API + UI test automation for [automationintesting.online](https://automationintesting.online)
 (restful-booker-platform), using Python, `requests`, Selenium and pytest.
@@ -108,3 +110,9 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
   update test always moves the dates.
 - The site is a shared public demo; tests pick random future dates to avoid clashing with other
   people's bookings.
+
+## Documentation
+
+- [overview_architecture.md](overview_architecture.md): high / medium / low level overview (purpose and CI flow, layer map and fixture flow, file-level notes)
+- [CLAUDE.md](CLAUDE.md): commands, layout and conventions for AI assistants and contributors
+- [Changelog.md](Changelog.md): notable changes
