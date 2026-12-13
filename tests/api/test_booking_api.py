@@ -16,6 +16,7 @@ def test_create_booking(api_client, roomid, nights, first, last):
     checkin, checkout = sent["bookingdates"]["checkin"], sent["bookingdates"]["checkout"]
     assert r.status_code == 201, r.text
     body = r.json()
+    assert "roomid" in body, r.text
     assert body["roomid"] == roomid
     assert body["firstname"] == first and body["lastname"] == last
     assert body["bookingdates"] == {"checkin": checkin, "checkout": checkout}
@@ -56,7 +57,8 @@ def test_delete_booking(api_client):
 def test_create_booking_invalid_payload(api_client, bad, expected_error):
     checkin, checkout = future_dates()
     r = api_client.create_booking({**BookingClient.payload(1, checkin, checkout), **bad})
-    assert r.status_code == 400
+    assert r.status_code == 400, r.text
+    assert "errors" in r.json(), r.text
     assert expected_error in r.json()["errors"]
 
 
