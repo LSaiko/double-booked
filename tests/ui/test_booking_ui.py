@@ -1,6 +1,8 @@
 import pytest
 
-from conftest import future_dates
+import requests
+
+from conftest import delete_quietly, future_dates
 from pages.booking_page import BookingPage
 from pages.home_page import HomePage
 
@@ -29,9 +31,14 @@ def test_booking_form_to_confirmation(driver, api_client, roomid, nights, title)
     assert page.confirmation_title() == "Booking Confirmed"
     assert page.confirmed_dates() == f"{checkin} - {checkout}"
     # cleanup: find it through the API so the next run has a clean room
-    for b in api_client.list_bookings(roomid):
-        if b["bookingdates"]["checkin"] == checkin and b["lastname"] == "Tester":
-            api_client.delete_booking(b["bookingid"])
+    # (needs the admin login; skipped while it is down, the demo site resets itself)
+    try:
+        mine = [b for b in api_client.list_bookings(roomid)
+                if b["bookingdates"]["checkin"] == checkin and b["lastname"] == "Tester"]
+    except (requests.RequestException, ValueError):
+        mine = []
+    for b in mine:
+        delete_quietly(api_client, b["bookingid"])
 
 
 def test_booking_form_rejects_blank_names(driver):

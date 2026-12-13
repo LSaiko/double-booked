@@ -1,7 +1,7 @@
 import pytest
 
 from api.booking_client import BookingClient
-from conftest import create_booking, future_dates
+from conftest import create_booking, delete_quietly, future_dates
 
 pytestmark = pytest.mark.api
 
@@ -19,7 +19,7 @@ def test_create_booking(api_client, roomid, nights, first, last):
     assert body["roomid"] == roomid
     assert body["firstname"] == first and body["lastname"] == last
     assert body["bookingdates"] == {"checkin": checkin, "checkout": checkout}
-    api_client.delete_booking(body["bookingid"])
+    delete_quietly(api_client, body["bookingid"])
 
 
 @pytest.mark.booking_by_id
