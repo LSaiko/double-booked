@@ -16,6 +16,13 @@ All notable changes to this project are documented here. Format follows
   while it is down, and lift themselves once it returns a token. Cleanup that needs the
   login is best effort while it is down.
 
+### Added
+- `CLAUDE.md` and `overview_architecture.md` (high / medium / low level documentation)
+- README badges (license, Python) and a Documentation section
+
+### Changed
+- Renamed `CHANGELOG.md` to `Changelog.md`
+
 ## [0.3.0] - 2026-11-05
 
 ### Added
