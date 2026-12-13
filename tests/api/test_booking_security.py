@@ -9,6 +9,7 @@ from conftest import future_dates
 pytestmark = pytest.mark.api
 
 
+@pytest.mark.needs_login  # asserts on the live login's 401, so it can't run while it 502s
 def test_login_rejects_bad_credentials():
     r = requests.post(f"{API_URL}/auth/login", json={"username": "admin", "password": "wrong"})
     assert r.status_code == 401

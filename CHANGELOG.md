@@ -5,6 +5,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- Booking API tests read the demo site's new reply format: a created booking is now under `booking`, and validation messages are in `fieldErrors`.
+- Tests no longer depend on the demo site's admin login unless they need the admin
+  token. Since 2026-11-27 `/auth/login` has answered with no token (and 403 to bad
+  credentials), and since 2026-12-11 with a 502, which errored every API test at setup
+  because `BookingClient` logged in when it was created. It now logs in on its first
+  protected call, so booking creation and validation tests run again; tests that need
+  the login (new `needs_login` marker, plus `booking_by_id` and `integration`) skip
+  while it is down, and lift themselves once it returns a token. Cleanup that needs the
+  login is best effort while it is down.
+
 ## [0.3.0] - 2026-11-05
 
 ### Added

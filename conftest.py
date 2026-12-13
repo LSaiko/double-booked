@@ -8,7 +8,7 @@ import requests
 from selenium import webdriver
 
 from api.booking_client import BookingClient
-from config import API_URL, HEADLESS
+from config import ADMIN_PASS, ADMIN_USER, API_URL, HEADLESS
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -35,7 +35,7 @@ def driver(request):
 
 @pytest.fixture(scope="session")
 def api_client():
-    return BookingClient()
+    return BookingClient()  # logs in on its first protected call, not here
 
 
 # Upstream outage since 2026-10-14 (issue #22): these endpoints answer 500 to
@@ -53,8 +53,27 @@ def endpoint_up(path):
     return requests.get(f"{API_URL}{path}").status_code != 500
 
 
+# Upstream outage since 2026-11-27: /auth/login answers 2xx with no JSON token
+# (and 403 to bad credentials), and since 2026-12-11 a 502. Creating a booking
+# needs no login, so those tests still run; tests that need the admin token
+# (marked needs_login, plus every booking_by_id and integration test) skip with
+# one clear reason. Goes with the others above.
+@functools.cache
+def login_up():
+    try:
+        r = requests.post(f"{API_URL}/auth/login", timeout=10,
+                          json={"username": ADMIN_USER, "password": ADMIN_PASS})
+        return r.ok and "token" in r.json()
+    except (requests.RequestException, ValueError):
+        return False
+
+
 @pytest.fixture(autouse=True)
 def _skip_if_upstream_down(request):
+    needs_login = any(request.node.get_closest_marker(m)
+                      for m in ("needs_login", "booking_by_id", "integration"))
+    if needs_login and not login_up():
+        pytest.skip("upstream: /auth/login is down or returns no token")
     for marker, path in BROKEN_UPSTREAM.items():
         if request.node.get_closest_marker(marker) and not endpoint_up(path):
             pytest.skip(f"upstream: {path.rsplit('/', 1)[0]}/{{id}} returns 500 (#22)")
@@ -85,6 +104,15 @@ def create_booking(api_client, roomid=1, nights=2, firstname="Api", lastname="Ma
         if r.status_code != 409:
             break
     return r, data
+
+
+def delete_quietly(api_client, booking_id):
+    """Cleanup that needs the admin login. While the login is down the booking
+    stays behind until the demo site resets itself, instead of erroring the test."""
+    try:
+        api_client.delete_booking(booking_id)
+    except (requests.RequestException, ValueError):
+        pass
 
 
 @pytest.fixture

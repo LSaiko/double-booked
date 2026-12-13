@@ -1,7 +1,7 @@
 import pytest
 
 from api.booking_client import BookingClient
-from conftest import create_booking, future_dates
+from conftest import create_booking, delete_quietly, future_dates
 
 pytestmark = pytest.mark.api
 
@@ -16,10 +16,14 @@ def test_create_booking(api_client, roomid, nights, first, last):
     checkin, checkout = sent["bookingdates"]["checkin"], sent["bookingdates"]["checkout"]
     assert r.status_code == 201, r.text
     body = r.json()
-    assert body["roomid"] == roomid
-    assert body["firstname"] == first and body["lastname"] == last
-    assert body["bookingdates"] == {"checkin": checkin, "checkout": checkout}
-    api_client.delete_booking(body["bookingid"])
+    # Since late Nov 2026 the API wraps the saved booking: {"booking": {...}, "bookingid": N}
+    assert "booking" in body, r.text
+    saved = body["booking"]
+    assert saved["roomid"] == roomid
+    assert saved["firstname"] == first and saved["lastname"] == last
+    assert saved["bookingdates"] == {"checkin": checkin, "checkout": checkout}
+    assert saved["bookingid"] == body["bookingid"]
+    delete_quietly(api_client, body["bookingid"])
 
 
 @pytest.mark.booking_by_id
@@ -56,8 +60,11 @@ def test_delete_booking(api_client):
 def test_create_booking_invalid_payload(api_client, bad, expected_error):
     checkin, checkout = future_dates()
     r = api_client.create_booking({**BookingClient.payload(1, checkin, checkout), **bad})
-    assert r.status_code == 400
-    assert expected_error in r.json()["errors"]
+    assert r.status_code == 400, r.text
+    # Validation messages now come back as {"errorCode": 400, "fieldErrors": [...], ...}
+    body = r.json()
+    assert body.get("errorCode") == 400, r.text
+    assert expected_error in body.get("fieldErrors", []), r.text
 
 
 @pytest.mark.booking_by_id

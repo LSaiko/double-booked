@@ -11,17 +11,19 @@ class BookingClient:
     """
 
     def __init__(self, base_url=API_URL, auth=True):
+        # No login here: only GET/PUT/DELETE need the admin token, so a client
+        # that only creates bookings keeps working while /auth/login is down.
         self.base_url = base_url
         self.session = requests.Session()
         self.auth = auth
-        if auth:
-            self.login()
+        self.logged_in = False
 
     def login(self, username=ADMIN_USER, password=ADMIN_PASS):
         r = self.session.post(f"{self.base_url}/auth/login",
                               json={"username": username, "password": password})
         r.raise_for_status()
         self.set_token(r.json()["token"])
+        self.logged_in = True
         return r
 
     def set_token(self, token):
@@ -41,6 +43,8 @@ class BookingClient:
     def _send(self, method, url, **kw):
         # the demo site resets mid-run and drops tokens; re-login once on 403.
         # Unauthenticated clients (auth=False) keep their 403s on purpose.
+        if self.auth and not self.logged_in:
+            self.login()
         r = self.session.request(method, url, **kw)
         if r.status_code == 403 and self.auth:
             self.login()
