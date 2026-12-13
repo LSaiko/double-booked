@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format follows
 ## [Unreleased]
 
 ### Fixed
+- Booking API tests read the demo site's new reply format: a created booking is now under `booking`, and validation messages are in `fieldErrors`.
 - Tests no longer depend on the demo site's admin login unless they need the admin
   token. Since 2026-11-27 `/auth/login` has answered with no token (and 403 to bad
   credentials), and since 2026-12-11 with a 502, which errored every API test at setup
