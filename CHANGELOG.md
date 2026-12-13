@@ -5,6 +5,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- API and cross-layer tests skip themselves while the demo site's admin login is down.
+  Since 2026-11-27 `/auth/login` has answered with no token (and 403 to bad credentials),
+  and since 2026-12-11 with a 502, which errored every API test at setup and failed the
+  nightly run daily. The skip lifts itself as soon as the login returns a token again.
+
 ## [0.3.0] - 2026-11-05
 
 ### Added

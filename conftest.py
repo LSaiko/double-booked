@@ -8,7 +8,7 @@ import requests
 from selenium import webdriver
 
 from api.booking_client import BookingClient
-from config import API_URL, HEADLESS
+from config import ADMIN_PASS, ADMIN_USER, API_URL, HEADLESS
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -35,6 +35,8 @@ def driver(request):
 
 @pytest.fixture(scope="session")
 def api_client():
+    if not login_up():  # session fixtures set up before the autouse skip below
+        pytest.skip("upstream: /auth/login is down or returns no token")
     return BookingClient()
 
 
@@ -53,8 +55,25 @@ def endpoint_up(path):
     return requests.get(f"{API_URL}{path}").status_code != 500
 
 
+# Upstream outage since 2026-11-27: /auth/login answers 2xx with no JSON token
+# (and 403 to bad credentials), and since 2026-12-11 a 502. Every API and
+# cross-layer test needs that login, so probe it once per session and skip them
+# with one clear reason instead of 18 setup errors. Goes with the others above.
+@functools.cache
+def login_up():
+    try:
+        r = requests.post(f"{API_URL}/auth/login", timeout=10,
+                          json={"username": ADMIN_USER, "password": ADMIN_PASS})
+        return r.ok and "token" in r.json()
+    except (requests.RequestException, ValueError):
+        return False
+
+
 @pytest.fixture(autouse=True)
 def _skip_if_upstream_down(request):
+    needs_login = request.node.get_closest_marker("api") or request.node.get_closest_marker("integration")
+    if needs_login and not login_up():
+        pytest.skip("upstream: /auth/login is down or returns no token")
     for marker, path in BROKEN_UPSTREAM.items():
         if request.node.get_closest_marker(marker) and not endpoint_up(path):
             pytest.skip(f"upstream: {path.rsplit('/', 1)[0]}/{{id}} returns 500 (#22)")
